@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Conversation - Tamil/Tanglish</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .language-selector {
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+        }
+
+        .language-selector label {
+            margin-right: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .language-selector select {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            background: white;
+            color: #333;
+            font-weight: 600;
+            min-width: 250px;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .customer-form {
+            background: #f8f9ff;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid #e1e8ff;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e8ff;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .conversation-container {
+            display: none;
+            background: #f8f9ff;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid #e1e8ff;
+        }
+
+        .conversation-header {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .customer-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .conversation-log {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: white;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .ai-message {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+
+        .customer-message {
+            background: #f3e5f5;
+            border-left: 4px solid #9c27b0;
+            margin-left: 30px;
+        }
+
+        .interrupted-message {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            margin-left: 30px;
+        }
+
+        .message-header {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .ai-message .message-header {
+            color: #1976d2;
+        }
+
+        .customer-message .message-header {
+            color: #7b1fa2;
+        }
+
+        .interrupted-message .message-header {
+            color: #f57c00;
+        }
+
+        .voice-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-top: 1px solid #e1e8ff;
+        }
+
+        .status-indicator {
+            text-align: center;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 10px;
+            margin: 10px;
+            font-weight: 600;
+        }
+
+        .status-listening {
+            background: #d4edda;
+            color: #155724;
+            animation: pulse 2s infinite;
+            border: 2px solid #28a745;
+        }
+
+        .status-speaking {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+
+        .status-processing {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .results-summary {
+            display: none;
+            background: #f8f9ff;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border: 2px solid #e1e8ff;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .result-card h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .result-card .value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .download-section {
+            text-align: center;
+            padding: 20px;
+            background: #e8f5e8;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .interrupt-badge {
+            display: inline-block;
+            background: #ff9800;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            margin-right: 5px;
+        }
+
+        .language-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.3);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 AI Voice Conversation Simulator</h1>
+            <p id="headerSubtext">Tamil / Tanglish / English Support</p>
+            
+            <div class="language-selector">
+                <label>🌍 Language / மொழி:</label>
+                <select id="languageSelect" onchange="changeLanguage()">
+                    <option value="en-IN">Tanglish (Tamil-English Mix) - Recommended</option>
+                    <option value="ta-IN">Pure Tamil (தமிழ் மட்டும்)</option>
+                    <option value="en-US">English Only</option>
+                </select>
+            </div>
+            
+            <div class="language-badge" id="languageBadge">
+                Using: Tanglish Mode
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div id="customerForm" class="customer-form">
+                <h2 style="margin-bottom: 20px; color: #333;" id="formTitle">Customer Information</h2>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="customerName" id="nameLabel">Customer Name *</label>
+                        <input type="text" id="customerName" placeholder="Enter customer's full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="phoneNumber" id="phoneLabel">Phone Number *</label>
+                        <input type="tel" id="phoneNumber" placeholder="Enter phone number" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="sector" id="sectorLabel">Select Sector *</label>
+                    <select id="sector" required>
+                        <option value="">Choose a sector...</option>
+                        <option value="banking">Banking / வங்கி</option>
+                        <option value="real_estate">Real Estate / சொத்து</option>
+                        <option value="medical">Medical / மருத்துவம்</option>
+                    </select>
+                </div>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button class="btn btn-primary" onclick="startConversation()">
+                        <span id="startBtnText">🎤 Start Voice Conversation</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="conversationContainer" class="conversation-container">
+                <div class="conversation-header">
+                    <h3 id="liveConvTitle">Live Conversation</h3>
+                    <div class="customer-info">
+                        <div><strong>Customer:</strong> <span id="displayName"></span></div>
+                        <div><strong>Phone:</strong> <span id="displayPhone"></span></div>
+                        <div><strong>Sector:</strong> <span id="displaySector"></span></div>
+                        <div><strong>Language:</strong> <span id="displayLanguage"></span></div>
+                    </div>
+                </div>
+
+                <div class="status-indicator" id="statusIndicator">
+                    Initializing conversation...
+                </div>
+
+                <div class="conversation-log" id="conversationLog"></div>
+
+                <div class="voice-controls">
+                    <button class="btn btn-danger" id="stopBtn" onclick="stopConversation()">
+                        ⏹️ <span id="endBtnText">End Conversation</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="restartConversation()">
+                        🔄 <span id="newBtnText">New Conversation</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="resultsSummary" class="results-summary">
+                <h3 style="margin-bottom: 20px; text-align: center;" id="resultsTitle">Conversation Results</h3>
+                
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h4 id="durationLabel">Duration</h4>
+                        <div class="value" id="duration">--</div>
+                    </div>
+                    <div class="result-card">
+                        <h4 id="interestLabel">Interest Level</h4>
+                        <div class="value" id="interestLevel">--</div>
+                    </div>
+                    <div class="result-card">
+                        <h4 id="scoreLabel">Lead Score</h4>
+                        <div class="value" id="leadScore">--</div>
+                    </div>
+                    <div class="result-card">
+                        <h4 id="actionLabel">Next Action</h4>
+                        <div class="value" id="nextAction">--</div>
+                    </div>
+                </div>
+
+                <div class="download-section">
+                    <p style="color: #28a745; font-weight: 600; font-size: 1.1rem;" id="savedText">
+                        ✅ Conversation automatically saved to Excel file!
+                    </p>
+                    <p style="color: #666; margin-top: 10px;" id="logText">
+                        All conversation details have been logged in: <strong>voice2_conversations_log.xlsx</strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_TIMEOUT = 25000;
+        
+        let currentLanguage = 'en-IN';
+        let recognition;
+        let synthesis = window.speechSynthesis;
+        let currentConversationId = null;
+        let conversationActive = false;
+        let autoListenEnabled = true;
+        let silenceTimeout;
+        let currentTranscript = '';
+        let isProcessing = false;
+        let isSpeaking = false;
+        let finalTranscriptReceived = false;
+        let lastSpeechTime = null;
+        let pendingRequest = null; 
+
+        let interruptionDetected = false;
+        let currentUtterance = null;
+        let interruptionRecognition = null;
+        let lastInterruptionTime = 0;
+        let aiSpeechStartTime = 0;
+        let aiCurrentWords = [];
+        let aiFullText = '';
+
+        const uiTexts = {
+            'ta-IN': {
+                headerSubtext: 'தமிழ் ஆதரவு',
+                formTitle: 'வாடிக்கையாளர் தகவல்',
+                nameLabel: 'பெயர் *',
+                phoneLabel: 'தொலைபேசி எண் *',
+                sectorLabel: 'துறையைத் தேர்ந்தெடுக்கவும் *',
+                startBtn: '🎤 உரையாடலைத் தொடங்கு',
+                endBtn: '⏹️ உரையாடலை முடி',
+                newBtn: '🔄 புதிய உரையாடல்',
+                liveConv: 'நேரலை உரையாடல்',
+                results: 'உரையாடல் முடிவுகள்',
+                duration: 'காலம்',
+                interest: 'ஆர்வம்',
+                score: 'மதிப்பெண்',
+                action: 'அடுத்த நடவடிக்கை',
+                saved: '✅ உரையாடல் தானாக சேமிக்கப்பட்டது!',
+                log: 'அனைத்து விவரங்களும் இதில் பதிவு செய்யப்பட்டுள்ளன:',
+                languageBadge: 'பயன்படுத்துவது: தமிழ் பயன்முறை',
+                listening: '🎤 கேட்கிறது...',
+                speaking: '📊 பேசுகிறது...',
+                processing: '⚙️ செயலாக்குகிறது...'
+            },
+            'en-IN': {
+                headerSubtext: 'Tamil-English Mix Support',
+                formTitle: 'Customer Information',
+                nameLabel: 'Customer Name *',
+                phoneLabel: 'Phone Number *',
+                sectorLabel: 'Select Sector *',
+                startBtn: '🎤 Start Voice Conversation',
+                endBtn: '⏹️ End Conversation',
+                newBtn: '🔄 New Conversation',
+                liveConv: 'Live Conversation',
+                results: 'Conversation Results',
+                duration: 'Duration',
+                interest: 'Interest Level',
+                score: 'Lead Score',
+                action: 'Next Action',
+                saved: '✅ Conversation automatically saved!',
+                log: 'All details logged in:',
+                languageBadge: 'Using: Tanglish Mode',
+                listening: '🎤 Listening...',
+                speaking: '📊 AI Speaking...',
+                processing: '⚙️ Processing...'
+            },
+            'en-US': {
+                headerSubtext: 'English Support',
+                formTitle: 'Customer Information',
+                nameLabel: 'Customer Name *',
+                phoneLabel: 'Phone Number *',
+                sectorLabel: 'Select Sector *',
+                startBtn: '🎤 Start Voice Conversation',
+                endBtn: '⏹️ End Conversation',
+                newBtn: '🔄 New Conversation',
+                liveConv: 'Live Conversation',
+                results: 'Conversation Results',
+                duration: 'Duration',
+                interest: 'Interest Level',
+                score: 'Lead Score',
+                action: 'Next Action',
+                saved: '✅ Conversation automatically saved!',
+                log: 'All details logged in:',
+                languageBadge: 'Using: English Mode',
+                listening: '🎤 Listening...',
+                speaking: '📊 AI Speaking...',
+                processing: '⚙️ Processing...'
+            }
+        };
+
+        function changeLanguage() {
+            currentLanguage = document.getElementById('languageSelect').value;
+            console.log('[LANG] Changed to:', currentLanguage);
+            
+            updateUIText();
+            
+            if (conversationActive && recognition) {
+                recognition.lang = currentLanguage;
+                try {
+                    recognition.stop();
+                    setTimeout(() => {
+                        if (conversationActive) {
+                            recognition.start();
+                        }
+                    }, 500);
+                } catch (e) {
+                    console.log('[LANG] Recognition restart:', e);
+                }
+            }
+        }
+
+        function updateUIText() {
+            const texts = uiTexts[currentLanguage];
+            
+            document.getElementById('headerSubtext').textContent = texts.headerSubtext;
+            document.getElementById('formTitle').textContent = texts.formTitle;
+            document.getElementById('nameLabel').textContent = texts.nameLabel;
+            document.getElementById('phoneLabel').textContent = texts.phoneLabel;
+            document.getElementById('sectorLabel').textContent = texts.sectorLabel;
+            document.getElementById('startBtnText').textContent = texts.startBtn;
+            document.getElementById('endBtnText').textContent = texts.endBtn;
+            document.getElementById('newBtnText').textContent = texts.newBtn;
+            document.getElementById('languageBadge').textContent = texts.languageBadge;
+            
+            if (document.getElementById('conversationContainer').style.display !== 'none') {
+                document.getElementById('liveConvTitle').textContent = texts.liveConv;
+            }
+            
+            if (document.getElementById('resultsSummary').style.display !== 'none') {
+                document.getElementById('resultsTitle').textContent = texts.results;
+                document.getElementById('durationLabel').textContent = texts.duration;
+                document.getElementById('interestLabel').textContent = texts.interest;
+                document.getElementById('scoreLabel').textContent = texts.score;
+                document.getElementById('actionLabel').textContent = texts.action;
+                document.getElementById('savedText').textContent = texts.saved;
+                document.getElementById('logText').innerHTML = texts.log + ' <strong>voice2_conversations_log.xlsx</strong>';
+            }
+        }
+
+        function initializeSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = currentLanguage === 'en-IN' ? 'ta-IN' : currentLanguage;
+                recognition.maxAlternatives = 3;
+                
+                console.log('[SPEECH] Recognition initialized with language:', recognition.lang);
+                
+                recognition.onstart = () => {
+                    console.log('[SPEECH] Recognition started in', currentLanguage);
+                    const texts = uiTexts[currentLanguage];
+                    updateStatus(texts.listening, 'listening');
+                    currentTranscript = '';
+                    finalTranscriptReceived = false;
+                };
+                
+                recognition.onresult = (event) => {
+                    if (isSpeaking) return;
+
+                    let interimTranscript = '';
+                    let finalTranscript = '';
+                    
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        const transcript = event.results[i][0].transcript.trim();
+                        const confidence = event.results[i][0].confidence;
+                        
+                        if (!transcript || transcript.length < 2) continue;
+                        
+                        if (event.results[i].isFinal) {
+                            const hasGoodConfidence = (confidence === undefined || confidence === 0 || confidence > 0.4);
+                            
+                            if (hasGoodConfidence && !isSpeaking) {
+                                finalTranscript += transcript + ' ';
+                                finalTranscriptReceived = true;
+                                lastSpeechTime = Date.now();
+                                console.log(`[SPEECH] ✓ Accepted: "${transcript}" (${confidence || 'N/A'})`);
+                            } else if (!hasGoodConfidence) {
+                                console.log(`[SPEECH] ✗ Rejected: "${transcript}" (${confidence})`);
+                            }
+                        } else {
+                            interimTranscript += transcript;
+                            if (interimTranscript.length > 0) {
+                                updateStatus(`🎤 Listening: "${interimTranscript}..."`, 'speaking');
+                            }
+                        }
+                    }
+                    
+                    if (finalTranscript.trim() && !isSpeaking && !isProcessing) {
+                        currentTranscript += finalTranscript;
+                        clearTimeout(silenceTimeout);
+                        
+                        silenceTimeout = setTimeout(() => {
+                            if (currentTranscript.trim() && !isSpeaking && !isProcessing) {
+                                processAccumulatedTranscript();
+                            }
+                        }, 2000);
+                    }
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('[SPEECH] Error:', event.error);
+                    
+                    if (event.error === 'no-speech') return;
+                    
+                    if (event.error === 'audio-capture') {
+                        updateStatus('❌ Microphone access error', 'error');
+                        conversationActive = false;
+                    } else if (event.error === 'not-allowed') {
+                        updateStatus('❌ Microphone permission denied', 'error');
+                        conversationActive = false;
+                    } else {
+                        if (conversationActive && !isSpeaking && !isProcessing) {
+                            setTimeout(() => {
+                                if (conversationActive) {
+                                    try {
+                                        recognition.start();
+                                    } catch (e) {}
+                                }
+                            }, 100);
+                        }
+                    }
+                };
+                
+                recognition.onend = () => {
+                    console.log('[SPEECH] Recognition ended');
+                    
+                    if (conversationActive && !isSpeaking && !isProcessing) {
+                        setTimeout(() => {
+                            if (conversationActive) {
+                                try {
+                                    recognition.start();
+                                } catch (e) {}
+                                }
+                        }, 100);
+                    }
+                };
+            } else {
+                alert('Speech recognition not supported / பேச்சு அங்கீகாரம் ஆதரிக்கப்படவில்லை');
+            }
+        }
+
+        function processAccumulatedTranscript() {
+            if (!currentTranscript.trim() || isProcessing) return;
+            
+            const transcriptToProcess = currentTranscript.trim();
+            console.log(`[SPEECH] Processing: "${transcriptToProcess}"`);
+            
+            currentTranscript = '';
+            finalTranscriptReceived = false;
+            clearTimeout(silenceTimeout);
+            
+            handleCustomerResponse(transcriptToProcess);
+        }
+
+        async function startConversation() {
+            const name = document.getElementById('customerName').value.trim();
+            const phone = document.getElementById('phoneNumber').value.trim();
+            const sector = document.getElementById('sector').value;
+
+            if (!name || !phone || !sector) {
+                const msg = currentLanguage === 'ta-IN' ? 
+                    'அனைத்து புலங்களையும் நிரப்பவும்' : 
+                    'Please fill in all required fields';
+                alert(msg);
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/start_conversation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customerName: name,
+                        phoneNumber: phone,
+                        sector: sector,
+                        language: currentLanguage
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentConversationId = data.conversation_id;
+                    
+                    document.getElementById('displayName').textContent = name;
+                    document.getElementById('displayPhone').textContent = phone;
+                    document.getElementById('displaySector').textContent = data.customer_info.sector;
+                    
+                    const langNames = {
+                        'ta-IN': 'Tamil (தமிழ்)',
+                        'en-IN': 'Tanglish',
+                        'en-US': 'English'
+                    };
+                    document.getElementById('displayLanguage').textContent = langNames[currentLanguage];
+
+                    document.getElementById('customerForm').style.display = 'none';
+                    document.getElementById('conversationContainer').style.display = 'block';
+
+                    conversationActive = true;
+                    initializeSpeechRecognition();
+
+                    addMessageToLog('AI Agent', data.opening_message);
+                    speakMessage(data.opening_message);
+                    
+                    const texts = uiTexts[currentLanguage];
+                    updateStatus(texts.speaking, 'processing');
+                } else {
+                    alert('Error starting conversation: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                const msg = currentLanguage === 'ta-IN' ? 
+                    'தொடங்க முடியவில்லை' : 
+                    'Failed to start conversation';
+                alert(msg);
+            }
+        }
+
+        function addMessageToLog(sender, message, isInterrupted = false) {
+            const log = document.getElementById('conversationLog');
+            const messageDiv = document.createElement('div');
+            
+            let messageClass = 'message';
+            if (sender === 'AI Agent') {
+                messageClass += ' ai-message';
+            } else if (isInterrupted) {
+                messageClass += ' interrupted-message';
+            } else {
+                messageClass += ' customer-message';
+            }
+            
+            messageDiv.className = messageClass;
+            
+            let headerText = sender;
+            if (isInterrupted) {
+                headerText = '<span class="interrupt-badge">⚠️ INTERRUPTED</span>' + sender;
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="message-header">${headerText}:</div>
+                <div>${message}</div>
+            `;
+            
+            log.appendChild(messageDiv);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function speakMessage(text, isResumption = false) {
+            // Stop any ongoing speech
+            if (synthesis) {
+                synthesis.cancel();
+            }
+            
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (e) {}
+            }
+            
+            isSpeaking = true;
+            interruptionDetected = false;
+            
+            try {
+                // Call ElevenLabs API
+                const response = await fetch('/api/generate_speech', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: text,
+                        language: currentLanguage
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Play audio from base64
+                    const audio = new Audio('data:audio/mp3;base64,' + data.audio);
+                    
+                    audio.onplay = () => {
+                        console.log('[TTS] 🔊 ElevenLabs audio started');
+                        isSpeaking = true;
+                        
+                        // Store for echo detection
+                        aiFullText = text.toLowerCase();
+                        aiCurrentWords = aiFullText.split(/\s+/).filter(w => w.length > 2);
+                        
+                        const texts = uiTexts[currentLanguage];
+                        updateStatus(texts.speaking, 'processing');
+                        
+                        setTimeout(() => {
+                            if (isSpeaking) {
+                                startInterruptionDetection();
+                            }
+                        }, 800);
+                    };
+                    
+                    audio.onended = () => {
+                        console.log('[TTS] ElevenLabs audio finished');
+                        isSpeaking = false;
+                        
+                        stopInterruptionDetection();
+                        
+                        if (conversationActive && autoListenEnabled && !isProcessing && !interruptionDetected) {
+                            setTimeout(() => {
+                                if (conversationActive && !isProcessing) {
+                                    const texts = uiTexts[currentLanguage];
+                                    updateStatus(texts.listening, 'listening');
+                                    if (recognition) {
+                                        try {
+                                            recognition.start();
+                                        } catch (e) {}
+                                    }
+                                }
+                            }, 600);
+                        }
+                    };
+                    
+                    audio.onerror = (error) => {
+                        console.error('[TTS] Audio error:', error);
+                        isSpeaking = false;
+                        stopInterruptionDetection();
+                    };
+                    
+                    // Play the audio
+                    audio.play();
+                    
+                } else {
+                    console.error('[TTS] Failed to generate speech');
+                    isSpeaking = false;
+                }
+                
+            } catch (error) {
+                console.error('[TTS] Error:', error);
+                isSpeaking = false;
+            }
+        }
+
+        function startInterruptionDetection() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                return;
+            }
+            
+            aiSpeechStartTime = Date.now();
+            
+            if (currentUtterance && currentUtterance.text) {
+                aiFullText = currentUtterance.text.toLowerCase();
+                aiCurrentWords = aiFullText.split(/\s+/).filter(w => w.length > 2);
+                console.log('[INTERRUPT] 🎯 AI Text Stored:', aiFullText);
+                console.log('[INTERRUPT] 🎯 AI Words:', aiCurrentWords.length);
+            } else {
+                console.log('[INTERRUPT] ⚠️ WARNING: No AI text!');
+                aiFullText = '';
+                aiCurrentWords = [];
+            }
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            interruptionRecognition = new SpeechRecognition();
+            
+            interruptionRecognition.continuous = true;
+            interruptionRecognition.interimResults = true;
+            interruptionRecognition.lang = currentLanguage;
+            
+            let lastInterimText = '';
+            let interimStableCount = 0;
+            
+            interruptionRecognition.onresult = (event) => {
+                if (!isSpeaking) {
+                    return;
+                }
+                
+                const timeSinceSpeechStart = Date.now() - aiSpeechStartTime;
+                if (timeSinceSpeechStart < 1500) {
+                    return;
+                }
+                
+                const timeSinceLastInterrupt = Date.now() - lastInterruptionTime;
+                if (timeSinceLastInterrupt < 4000) {
+                    return;
+                }
+                
+                let transcript = '';
+                let confidence = 0;
+                let isFinal = false;
+                
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    transcript += event.results[i][0].transcript;
+                    confidence = event.results[i][0].confidence;
+                    if (event.results[i].isFinal) {
+                        isFinal = true;
+                    }
+                }
+                
+                transcript = transcript.trim().toLowerCase();
+                
+                if (!transcript || transcript.length < 3) {
+                    return;
+                }
+
+                console.log('[INTERRUPT] 🎤 Detected:', transcript);
+
+                if (aiFullText.includes(transcript)) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 1: Exact match in AI text');
+                    return;
+                }
+
+                if (transcript.length >= 5 && aiFullText.indexOf(transcript) !== -1) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 2: Reverse match');
+                    return;
+                }
+
+                const aiSentences = aiFullText.split(/[.!?,;]+/).map(s => s.trim()).filter(s => s);
+                for (let sentence of aiSentences) {
+                    if (sentence.includes(transcript)) {
+                        console.log('[INTERRUPT] ❌ BLOCKED - Level 3: Part of AI sentence');
+                        return;
+                    }
+                }
+
+                const transcriptWords = transcript.split(/\s+/).filter(w => w.length > 0);
+                const wordCount = transcriptWords.length;
+                
+                console.log('[INTERRUPT] 🔍 Checking', wordCount, 'words for phrase matches...');
+                
+                for (let phraseLength = wordCount; phraseLength >= 2; phraseLength--) {
+                    for (let i = 0; i <= wordCount - phraseLength; i++) {
+                        const phrase = transcriptWords.slice(i, i + phraseLength).join(' ');
+                        
+                        if (aiFullText.includes(phrase)) {
+                            console.log('[INTERRUPT] ❌ BLOCKED - Level 4: ' + phraseLength + '-word phrase match:', phrase);
+                            return;
+                        }
+                    }
+                }
+                
+                console.log('[INTERRUPT] ✓ No phrase matches found');
+
+                const userWords = transcriptWords.filter(w => w.length > 2);
+                let echoCount = 0;
+                let matchedWords = [];
+                
+                userWords.forEach(word => {
+                    if (aiCurrentWords.includes(word)) {
+                        echoCount++;
+                        matchedWords.push(word);
+                    }
+                });
+                
+                const echoRatio = userWords.length > 0 ? echoCount / userWords.length : 0;
+                
+                if (echoRatio > 0.5) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 5: Word overlap', Math.round(echoRatio * 100) + '%');
+                    console.log('[INTERRUPT] Matched:', matchedWords.join(', '));
+                    return;
+                }
+
+                const keywords = ['sdfc', 'bank', 'sarah', 'ankita', 'lisa', 'loan', 'credit', 'card', 
+                                 'savings', 'account', 'developer', 'bhk', 'property', 'apartment', 
+                                 'medical', 'center', 'checkup', 'health', 'consultation',
+                                 'வங்கி', 'கடன்', 'சொத்து', 'மருத்துவம்', 'vendam', 'venum'];
+                
+                const hasKeyword = transcriptWords.some(word => keywords.includes(word));
+                
+                if (hasKeyword && echoRatio > 0.3) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 6: Keyword + overlap');
+                    return;
+                }
+
+                if (!isFinal) {
+                    if (transcript === lastInterimText) {
+                        interimStableCount++;
+                    } else {
+                        interimStableCount = 0;
+                        lastInterimText = transcript;
+                    }
+                    
+                    if (interimStableCount < 3) {
+                        console.log('[INTERRUPT] ⏳ Waiting for stability:', interimStableCount + '/3');
+                        return;
+                    }
+                }
+                
+                if (confidence !== undefined && confidence > 0 && confidence < 0.75) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 8: Low confidence:', confidence);
+                    return;
+                }
+                
+                if (userWords.length < 2) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 9: Too short');
+                    return;
+                }
+                
+                const fillerWords = ['um', 'uh', 'hmm', 'ah', 'er', 'oh', 'yeah', 'yes', 'okay', 'ok', 'ம்', 'ஆ'];
+                if (userWords.length === 1 && fillerWords.includes(userWords[0])) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 10: Filler word');
+                    return;
+                }
+
+                let partialMatchCount = 0;
+                userWords.forEach(userWord => {
+                    aiCurrentWords.forEach(aiWord => {
+                        if (userWord.length >= 4 && aiWord.length >= 4) {
+                            if (userWord.includes(aiWord) || aiWord.includes(userWord)) {
+                                partialMatchCount++;
+                            }
+                        }
+                    });
+                });
+                
+                if (partialMatchCount > userWords.length * 0.4) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 11: Partial matches');
+                    return;
+                }
+
+                const timeSinceAIStart = Date.now() - aiSpeechStartTime;
+                if (timeSinceAIStart < 3000 && echoRatio > 0.2) {
+                    console.log('[INTERRUPT] ❌ BLOCKED - Level 12: Too soon + overlap');
+                    return;
+                }
+
+                console.log('[INTERRUPT] ✅ VALID INTERRUPTION!');
+                console.log('[INTERRUPT] Text:', transcript);
+                console.log('[INTERRUPT] Words:', userWords.length);
+                console.log('[INTERRUPT] Echo ratio:', Math.round(echoRatio * 100) + '%');
+                console.log('[INTERRUPT] Confidence:', confidence);
+                
+                lastInterruptionTime = Date.now();
+                handleInterruption(transcript);
+            };
+            
+            interruptionRecognition.onerror = (event) => {
+                if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    console.error('[INTERRUPT] Error:', event.error);
+                }
+            };
+            
+            interruptionRecognition.onend = () => {
+                if (isSpeaking && !interruptionDetected) {
+                    setTimeout(() => {
+                        if (isSpeaking && !interruptionDetected) {
+                            try {
+                                interruptionRecognition.start();
+                            } catch (e) {}
+                        }
+                    }, 30);
+                }
+            };
+            
+            try {
+                interruptionRecognition.start();
+                console.log('[INTERRUPT] 🎯 Ultra-strict unlimited phrase detection started');
+            } catch (e) {
+                console.log('[INTERRUPT] Could not start:', e);
+            }
+        }
+
+        function stopInterruptionDetection() {
+            if (interruptionRecognition) {
+                try {
+                    interruptionRecognition.stop();
+                } catch (e) {}
+                interruptionRecognition = null;
+            }
+        }
+
+        async function handleInterruption(interruptionText) {
+            if (interruptionDetected || !isSpeaking) return;
+            
+            interruptionDetected = true;
+            
+            if (synthesis) synthesis.cancel();
+            isSpeaking = false;
+            stopInterruptionDetection();
+            
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (e) {}
+            }
+            
+            const texts = uiTexts[currentLanguage];
+            updateStatus(texts.processing, 'processing');
+            addMessageToLog('Customer', interruptionText, true);
+            
+            isProcessing = true;
+            
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
+                
+                const apiResponse = await fetch('/api/process_response', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        conversation_id: currentConversationId,
+                        customer_response: interruptionText,
+                        language: currentLanguage
+                    }),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
+                const data = await apiResponse.json();
+
+                if (data.success) {
+                    if (data.conversation_ended) {
+                        conversationActive = false;
+                        autoListenEnabled = false;
+                        endConversation();
+                        isProcessing = false;
+                        return;
+                    }
+                    
+                    if (data.ai_response) {
+                        setTimeout(() => {
+                            addMessageToLog('AI Agent', data.ai_response);
+                            speakMessage(data.ai_response, false);
+                            
+                            isProcessing = false;
+                            interruptionDetected = false;
+                        }, 200);
+                    } else {
+                        isProcessing = false;
+                        interruptionDetected = false;
+                    }
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    console.error('[INTERRUPT] Timeout');
+                }
+                updateStatus('Error handling interruption', 'error');
+                isProcessing = false;
+                interruptionDetected = false;
+            }
+        }
+
+        async function handleCustomerResponse(response) {
+            if (isProcessing) return;
+            
+            isProcessing = true;
+            
+            addMessageToLog('Customer', response);
+            const texts = uiTexts[currentLanguage];
+            updateStatus(texts.processing, 'processing');
+            
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
+                
+                const apiResponse = await fetch('/api/process_response', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        conversation_id: currentConversationId,
+                        customer_response: response,
+                        language: currentLanguage
+                    }),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
+                const data = await apiResponse.json();
+
+                if (data.success) {
+                    if (data.conversation_ended) {
+                        conversationActive = false;
+                        autoListenEnabled = false;
+                        endConversation();
+                        isProcessing = false;
+                        return;
+                    }
+                    
+                    if (data.ai_response) {
+                        setTimeout(() => {
+                            addMessageToLog('AI Agent', data.ai_response);
+                            speakMessage(data.ai_response);
+                        }, 300);
+                    }
+                    isProcessing = false;
+                } else {
+                    updateStatus('Error processing response', 'error');
+                    isProcessing = false;
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    console.error('[API] Request timeout');
+                    updateStatus('Request timeout - please try again', 'error');
+                } else {
+                    console.error('[API] Error:', error);
+                    updateStatus('Connection error', 'error');
+                }
+                isProcessing = false;
+            }
+        }
+
+        function updateStatus(message, type = 'normal') {
+            const status = document.getElementById('statusIndicator');
+            status.textContent = message;
+            status.className = 'status-indicator';
+            if (type === 'listening') status.classList.add('status-listening');
+            if (type === 'speaking') status.classList.add('status-speaking');
+            if (type === 'processing') status.classList.add('status-processing');
+            if (type === 'error') status.classList.add('status-error');
+        }
+
+        async function endConversation() {
+            conversationActive = false;
+            autoListenEnabled = false;
+            isSpeaking = false;
+            isProcessing = false;
+            
+            if (synthesis) synthesis.cancel();
+            stopInterruptionDetection();
+            
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (e) {}
+            }
+            
+            interruptionDetected = false;
+            document.getElementById('statusIndicator').style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/end_conversation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        conversation_id: currentConversationId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const results = data.results;
+                    
+                    document.getElementById('duration').textContent = results.duration;
+                    document.getElementById('interestLevel').textContent = results.interest_level;
+                    document.getElementById('leadScore').textContent = results.lead_score;
+                    document.getElementById('nextAction').textContent = results.next_action;
+                    
+                    document.getElementById('resultsSummary').style.display = 'block';
+                    
+                    updateUIText();
+                }
+            } catch (error) {
+                console.error('[END] Error:', error);
+            }
+        }
+
+        function stopConversation() {
+            if (synthesis) synthesis.cancel();
+            if (recognition) recognition.stop();
+            stopInterruptionDetection();
+            
+            conversationActive = false;
+            autoListenEnabled = false;
+            isSpeaking = false;
+            isProcessing = false;
+            interruptionDetected = false;
+            
+            endConversation();
+        }
+
+        function restartConversation() {
+            if (synthesis) synthesis.cancel();
+            if (recognition) recognition.stop();
+            stopInterruptionDetection();
+            
+            conversationActive = false;
+            autoListenEnabled = true;
+            isSpeaking = false;
+            isProcessing = false;
+            interruptionDetected = false;
+            
+            document.getElementById('customerForm').style.display = 'block';
+            document.getElementById('conversationContainer').style.display = 'none';
+            document.getElementById('resultsSummary').style.display = 'none';
+            document.getElementById('statusIndicator').style.display = 'block';
+            
+            document.getElementById('customerName').value = '';
+            document.getElementById('phoneNumber').value = '';
+            document.getElementById('sector').value = '';
+            
+            document.getElementById('conversationLog').innerHTML = '';
+            
+            currentConversationId = null;
+            currentTranscript = '';
+        }
+
+        if (window.speechSynthesis) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                const voices = window.speechSynthesis.getVoices();
+                console.log('[VOICES] Available voices:', voices.length);
+                voices.forEach(voice => {
+                    if (voice.lang.startsWith('ta') || voice.lang.startsWith('en-IN')) {
+                        console.log('[VOICES] Tamil/Indian voice:', voice.name, voice.lang);
+                    }
+                });
+            };
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🎤 AI Voice Conversation Simulator - Tamil/Tanglish/English');
+            console.log('✅ Supports: Tamil (ta-IN), Tanglish (en-IN), English (en-US)');
+            console.log('✅ Ultra-strict echo detection active');
+            console.log('✅ 12-level protection system');
+            updateUIText();
+        });
+    </script>
+</body>
+</html>
